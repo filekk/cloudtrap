@@ -1,0 +1,25 @@
+# Terraform (state files contain secrets)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Run output
+results/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
