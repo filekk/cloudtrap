@@ -1,6 +1,6 @@
 <div align="center">
 
-<!-- Logo goes here: <img src="assets/logo.svg" alt="CloudTrap logo" width="96"/> -->
+<img src="assets/logo.svg" alt="CloudTrap logo" width="96"/>
 
 # CloudTrap
 
