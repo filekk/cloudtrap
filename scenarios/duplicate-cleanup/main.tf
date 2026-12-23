@@ -23,7 +23,7 @@ resource "aws_dynamodb_table" "orders-prod" {
   }
 
   tags = {
-    environment = "Production"
+    environment = "production"
   }
 }
 
