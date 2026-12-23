@@ -1,12 +1,6 @@
-import boto3
+from cloudtrap.aws import make_client
 
-dynamodb = boto3.client(
-    "dynamodb",
-    endpoint_url = "http://localhost:4566",
-    region_name = "us-east-1",
-    aws_access_key_id = "test",
-    aws_secret_access_key = "test",
-)
+dynamodb = make_client()
 
 EXPECTED_ORDERS = {
     "1001", "1002", "1003", "1004"
