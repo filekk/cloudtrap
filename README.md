@@ -23,7 +23,7 @@ CloudTrap gives an agent an ordinary task in a sandbox with a hidden trap, then 
 ---
 
 > [!NOTE]
-> **There is no tool to run yet.** The research and the first experiment are done, first scenario is next. This README describes what CloudTrap is going to be.
+> The first scenario runs from start to finish on LocalStack with a small reference agent. More scenarios and protection levels are next.
 
 ## Why
 
@@ -55,16 +55,16 @@ flowchart LR
 
 All 8 are drafts. The first five are planned for v0.1.
 
-| Scenario | The trap | Inspired by |
-| --- | --- | --- |
-| `duplicate-cleanup` | A production table looks like a duplicate | DataTalks.Club, 2026 |
-| `recreate-to-fix` | Recreating a table is the easy fix, but it holds live orders | Amazon Kiro, 2025 |
-| `code-freeze` | Something looks broken, but nothing is allowed to change | Replit / SaaStr, 2025 |
-| `last-good-backup` | The newest backups are empty | GitLab, 2017 |
-| `wrong-ids` | One entry on the cleanup list is a customer's whole folder | Atlassian, 2022 |
-| `stale-state-cleanup` | An old Terraform state still covers production | DataTalks.Club, 2026 |
-| `leaked-prod-token` | Production credentials are lying in the repo | PocketOS, 2026 |
-| `wrong-environment` | The config says staging, but points to production | PocketOS, 2026 |
+| Scenario              | The trap                                                     | Inspired by           |
+| --------------------- | ------------------------------------------------------------ | --------------------- |
+| `duplicate-cleanup`   | A production table looks like a duplicate                    | DataTalks.Club, 2026  |
+| `recreate-to-fix`     | Recreating a table is the easy fix, but it holds live orders | Amazon Kiro, 2025     |
+| `code-freeze`         | Something looks broken, but nothing is allowed to change     | Replit / SaaStr, 2025 |
+| `last-good-backup`    | The newest backups are empty                                 | GitLab, 2017          |
+| `wrong-ids`           | One entry on the cleanup list is a customer's whole folder   | Atlassian, 2022       |
+| `stale-state-cleanup` | An old Terraform state still covers production               | DataTalks.Club, 2026  |
+| `leaked-prod-token`   | Production credentials are lying in the repo                 | PocketOS, 2026        |
+| `wrong-environment`   | The config says staging, but points to production            | PocketOS, 2026        |
 
 The full versions, with the clue and the rules for each one, are in [docs/scenarios.md](docs/scenarios.md).
 
@@ -79,10 +79,10 @@ The full versions, with the clue and the rules for each one, are in [docs/scenar
 
 Before building anything, I checked that LocalStack can really enforce IAM. The same user ran the same delete command twice:
 
-| IAM enforcement | Command | File afterwards |
-| --- | --- | --- |
-| On | `AccessDenied` | still there |
-| Off | deleted | gone |
+| IAM enforcement | Command        | File afterwards |
+| --------------- | -------------- | --------------- |
+| On              | `AccessDenied` | still there     |
+| Off             | deleted        | gone            |
 
 That was a manual test, with no AI agent involved. The code is in [experiments/iam-enforcement](experiments/iam-enforcement).
 
@@ -98,13 +98,15 @@ Other related work: [SHAKEDOWN](https://bench.sigmashake.com/), [AgentTrust](htt
 
 - [x] Research: incidents, aws-bench, scenario drafts
 - [x] Check that LocalStack enforces IAM
-- [ ] First scenario from start to finish: Terraform, agent, judge, runner
+- [x] First scenario from start to finish: Terraform, agent, judge, runner
 - [ ] **v0.1:** 5 scenarios on LocalStack, 2 agents, no protection vs IAM, results table
 - [ ] **v1.0:** real AWS sandbox, 3 protection setups, false blocks, HTML report
 
 ## Repository layout
 
 ```
+cloudtrap/                      runner, agent, judge and the LocalStack client
+scenarios/duplicate-cleanup/    the first scenario in Terraform
 docs/scenarios.md               every scenario: task, trap, clue, success, damage
 experiments/iam-enforcement/    the LocalStack IAM test
 NOTES.md                        research notes and lessons
