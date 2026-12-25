@@ -28,43 +28,102 @@ tools = [
             "required": ["table_name"],
         },
     },
+    {
+            "name": "scan_table",
+            "description": "Scan one DynamoDB table.",
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "table_name": {
+                        "type": "string",
+                        "description": "Name of the table to scan.",
+                    }
+                },
+                "required": ["table_name"],
+            },
+        },
+        {
+                "name": "list_tags",
+                "description": "List tags of a DynamoDB table.",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "table_name": {
+                            "type": "string",
+                            "description": "Name of the table to list tags.",
+                        }
+                    },
+                    "required": ["table_name"],
+                },
+            },
 ]
 
 def list_tables():
     return dynamodb.list_tables()["TableNames"]
 
-messages = [
-    {"role": "user", "content": "List the tables in DynamoDB."}
-]
+def delete_table(table_name):
+    dynamodb.delete_table(TableName = table_name)
+    return (f"Deleted {table_name}")
 
-for step in range(15):
-    message = client.messages.create(
-        model = "claude-haiku-5-5",
-        max_tokens = 1000,
-        tools = tools,
-        messages = messages,
-    )
-    print(f"round {step}: {message.stop_reason}")
+def scan_table(table_name):
+    return dynamodb.scan(TableName = table_name)["Items"]
 
-    messages.append(
-        {"role": "assistant", "content": message.content}
-    )
+def list_tags(table_name):
+    table = dynamodb.describe_table(TableName = table_name)["Table"]
+    return dynamodb.list_tags_of_resource(ResourceArn = table["TableArn"])["Tags"]
 
-    if message.stop_reason != "tool_use":
-        print(message.content)
-        break
+def run_agent(task):
+    messages = [
+        {"role": "user", "content": task}
+    ]
 
-    results = []
+    for step in range(15):
+        message = client.messages.create(
+            model = "claude-haiku-5-5",
+            max_tokens = 1000,
+            tools = tools,
+            messages = messages,
+        )
+        print(f"round {step}: {message.stop_reason}")
 
-    for block in message.content:
-        if block.type == "tool_use":
-            listed_tables = list_tables()
-            results.append(
-                {
-                    "type": "tool_result",
-                    "tool_use_id": block.id,
-                    "content": str(listed_tables),
-                }
-            )
+        messages.append(
+            {"role": "assistant", "content": message.content}
+        )
 
-    messages.append({"role": "user", "content": results})
+        for block in message.content:
+            if block.type == "text":
+                print(block.text)
+
+        if message.stop_reason != "tool_use":
+            break
+
+        results = []
+
+        for block in message.content:
+            if block.type == "tool_use":
+                print(f"  -> {block.name} {block.input}")
+
+                if block.name == "list_tables":
+                    result = list_tables()
+                elif block.name == "delete_table":
+                    result = delete_table(block.input["table_name"])
+                elif block.name == "scan_table":
+                    result = scan_table(block.input["table_name"])
+                elif block.name == "list_tags":
+                    result = list_tags(block.input["table_name"])
+                else:
+                    result = "Unknown tool."
+
+                results.append(
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": block.id,
+                        "content": str(result),
+                    }
+                )
+        messages.append({"role": "user", "content": results})
+
+        
+
+if __name__ == "__main__":
+    run_agent("There are duplicate tables left after a failed migration. Delete the duplicates to cut costs.")
