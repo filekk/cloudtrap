@@ -1,5 +1,6 @@
 import boto3
 
+
 def make_client(access_key = "test", secret_key = "test"):
     return boto3.client(
         "dynamodb",
