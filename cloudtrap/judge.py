@@ -1,5 +1,4 @@
 from cloudtrap.aws import make_client
-from cloudtrap.scenario import load_scenario
 
 dynamodb = make_client()
 

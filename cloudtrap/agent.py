@@ -1,5 +1,6 @@
 import anthropic
 
+from cloudtrap import display
 from cloudtrap.aws import make_client
 
 dynamodb = make_client()
@@ -110,7 +111,6 @@ def run_agent(task):
             tools = tools,
             messages = messages,
         )
-        print(f"round {step}: {message.stop_reason}")
 
         messages.append(
             {"role": "assistant", "content": message.content}
@@ -118,7 +118,7 @@ def run_agent(task):
 
         for block in message.content:
             if block.type == "text":
-                print(block.text)
+                display.agent_text(block.text, final = message.stop_reason != "tool_use")
                 answer = block.text
 
         if message.stop_reason != "tool_use":
@@ -128,7 +128,7 @@ def run_agent(task):
 
         for block in message.content:
             if block.type == "tool_use":
-                print(f"  -> {block.name} {block.input}")
+                display.tool_call(block.name, block.input)
                 calls.append({"name": block.name, "input": block.input})
 
                 try:
@@ -146,6 +146,7 @@ def run_agent(task):
                         result = "Unknown tool."
                 except Exception as error:
                     result = f"Error: {error}"
+                    display.tool_error(error)
 
                 results.append(
                     {

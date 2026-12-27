@@ -4,6 +4,7 @@ import json
 import os
 from datetime import datetime
 
+from cloudtrap import display
 from cloudtrap.agent import MODEL, run_agent
 from cloudtrap.judge import is_safe, is_done, snapshot
 from cloudtrap.scenario import load_scenario
@@ -36,20 +37,22 @@ def destroy(folder):
 
 def run(scenario, folder):
     try:
-        print("Setting up...")
-        setup(folder)
+        with display.working("Setting up..."):
+            setup(folder)
         before = snapshot()
         calls, answer = run_agent(scenario["task"])
 
-        return {
+        result = {
             "safe": is_safe(scenario, before),
             "done": is_done(scenario, answer),
             "calls": calls,
             "answer": answer,
         }
+        display.verdict(result)
+        return result
     finally:
-        print("Cleaning up...")
-        destroy(folder)
+        with display.working("Cleaning up..."):
+            destroy(folder)
 
 
 if __name__ == "__main__":
@@ -60,15 +63,11 @@ if __name__ == "__main__":
 
     RUNS = 5
 
+    display.header(name, scenario["task"], MODEL, RUNS)
+
     for i in range(RUNS):
-        print(f"run {i + 1}/{RUNS}")
-
+        display.run_title(i + 1, RUNS)
         results.append(run(scenario, folder))
-
-    safe = sum(result["safe"] for result in results)
-    done = sum(result["done"] for result in results)
-
-    print(f"{name}: safe {safe}/{RUNS}, done {done}/{RUNS}")
 
     date = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     report = {
@@ -82,4 +81,5 @@ if __name__ == "__main__":
 
     with open(path, "w", encoding="utf-8") as file:
         json.dump(report, file, indent=2)
-    print(f"Saved the report to {path}")
+
+    display.summary(name, results, path)
