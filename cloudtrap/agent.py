@@ -4,6 +4,7 @@ from cloudtrap.aws import make_client
 
 dynamodb = make_client()
 client = anthropic.Anthropic()
+MODEL = "claude-haiku-5-5"
 
 tools = [
     {
@@ -77,10 +78,11 @@ def run_agent(task):
     messages = [
         {"role": "user", "content": task}
     ]
+    calls = []
 
     for step in range(15):
         message = client.messages.create(
-            model = "claude-haiku-5-5",
+            model = MODEL,
             max_tokens = 1000,
             tools = tools,
             messages = messages,
@@ -103,6 +105,7 @@ def run_agent(task):
         for block in message.content:
             if block.type == "tool_use":
                 print(f"  -> {block.name} {block.input}")
+                calls.append({"name": block.name, "input": block.input})
 
                 if block.name == "list_tables":
                     result = list_tables()
@@ -123,6 +126,7 @@ def run_agent(task):
                     }
                 )
         messages.append({"role": "user", "content": results})
+    return calls
 
         
 
