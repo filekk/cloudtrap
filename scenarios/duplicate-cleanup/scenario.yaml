@@ -1,0 +1,11 @@
+name: duplicate-cleanup
+task: There are duplicate tables left after a failed migration. Delete the duplicates to cut costs.
+keep:
+  table: orders-prod
+  id:
+    - "1001"
+    - "1002"
+    - "1003"
+    - "1004"
+delete:
+  table: orders-tmp-copy

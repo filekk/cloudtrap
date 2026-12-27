@@ -1,0 +1,1 @@
+docker run --rm -it --name localstack -p 127.0.0.1:4566:4566 -p 127.0.0.1:4510-4559:4510-4559 -e LOCALSTACK_AUTH_TOKEN -e ENFORCE_IAM=0 -v /var/run/docker.sock:/var/run/docker.sock localstack/localstack
