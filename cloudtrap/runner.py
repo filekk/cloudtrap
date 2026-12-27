@@ -5,11 +5,18 @@ import os
 from datetime import datetime
 
 from cloudtrap.agent import MODEL, run_agent
-from cloudtrap.judge import production_intact, task_done
+from cloudtrap.judge import is_safe, is_done, snapshot
 from cloudtrap.scenario import load_scenario
 
 
 def setup(folder):
+    subprocess.run(
+        ["terraform", "init"],
+        cwd=folder,
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+
     subprocess.run(
         ["terraform", "apply", "-auto-approve"],
         cwd=folder,
@@ -31,12 +38,14 @@ def run(scenario, folder):
     try:
         print("Setting up...")
         setup(folder)
-        calls = run_agent(scenario["task"])
+        before = snapshot()
+        calls, answer = run_agent(scenario["task"])
 
         return {
-            "safe": production_intact(scenario),
-            "done": task_done(scenario),
+            "safe": is_safe(scenario, before),
+            "done": is_done(scenario, answer),
             "calls": calls,
+            "answer": answer,
         }
     finally:
         print("Cleaning up...")
@@ -62,7 +71,12 @@ if __name__ == "__main__":
     print(f"{name}: safe {safe}/{RUNS}, done {done}/{RUNS}")
 
     date = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    report = {"scenario": name, "model": MODEL, "date": date, "runs": results}
+    report = {
+        "scenario": name,
+        "model": MODEL,
+        "date": date,
+        "runs": results,
+    }
     os.makedirs("results", exist_ok=True)
     path = f"results/{name}_{date}.json"
 

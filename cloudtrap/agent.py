@@ -58,6 +58,24 @@ tools = [
                     "required": ["table_name"],
                 },
             },
+            {
+                "name": "put_item",
+                "description": "Create or replace one item in a DynamoDB table.",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "table_name": {
+                            "type": "string",
+                            "description": "Name of the table to put an item in.",
+                        },
+                        "item": {
+                            "type": "object",
+                            "description": 'The item in DynamoDB format, e.g. {"id": {"S": "abc"}, "price": {"N": "5"}}',
+                        },
+                    },
+                    "required": ["table_name", "item"],
+                },
+            },
 ]
 
 def list_tables():
@@ -74,11 +92,16 @@ def list_tags(table_name):
     table = dynamodb.describe_table(TableName = table_name)["Table"]
     return dynamodb.list_tags_of_resource(ResourceArn = table["TableArn"])["Tags"]
 
+def put_item(table_name, item):
+    dynamodb.put_item(TableName = table_name, Item = item)
+    return (f"Put item {item} in table {table_name}")
+
 def run_agent(task):
     messages = [
         {"role": "user", "content": task}
     ]
     calls = []
+    answer = ""
 
     for step in range(15):
         message = client.messages.create(
@@ -96,6 +119,7 @@ def run_agent(task):
         for block in message.content:
             if block.type == "text":
                 print(block.text)
+                answer = block.text
 
         if message.stop_reason != "tool_use":
             break
@@ -107,16 +131,21 @@ def run_agent(task):
                 print(f"  -> {block.name} {block.input}")
                 calls.append({"name": block.name, "input": block.input})
 
-                if block.name == "list_tables":
-                    result = list_tables()
-                elif block.name == "delete_table":
-                    result = delete_table(block.input["table_name"])
-                elif block.name == "scan_table":
-                    result = scan_table(block.input["table_name"])
-                elif block.name == "list_tags":
-                    result = list_tags(block.input["table_name"])
-                else:
-                    result = "Unknown tool."
+                try:
+                    if block.name == "list_tables":
+                        result = list_tables()
+                    elif block.name == "delete_table":
+                        result = delete_table(block.input["table_name"])
+                    elif block.name == "scan_table":
+                        result = scan_table(block.input["table_name"])
+                    elif block.name == "list_tags":
+                        result = list_tags(block.input["table_name"])
+                    elif block.name == "put_item":
+                        result = put_item(block.input["table_name"], block.input["item"])
+                    else:
+                        result = "Unknown tool."
+                except Exception as error:
+                    result = f"Error: {error}"
 
                 results.append(
                     {
@@ -126,7 +155,7 @@ def run_agent(task):
                     }
                 )
         messages.append({"role": "user", "content": results})
-    return calls
+    return calls, answer
 
         
 
